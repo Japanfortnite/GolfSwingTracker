@@ -1,0 +1,50 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b1514; color: #e9f2ec; }
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(circle at 80% 0, #17352a, #0b1514 40%); }
+header { max-width: 1440px; margin: auto; padding: 28px 32px 20px; display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 6px; font-size: clamp(28px, 3vw, 42px); letter-spacing: -0.04em; }
+h2 { font-size: 17px; margin-bottom: 14px; }
+header p { color: #a8c1b2; margin-bottom: 0; }
+.eyebrow { color: #9fe5a9; font-size: 11px; font-weight: 800; letter-spacing: .16em; margin-bottom: 8px; }
+.badge { border: 1px solid #426855; border-radius: 99px; padding: 8px 12px; color: #bde8c7; font-size: 12px; white-space: nowrap; }
+main { max-width: 1440px; margin: auto; padding: 0 32px 40px; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 18px; align-items: start; }
+.panel { background: #13231e; border: 1px solid #2a4639; border-radius: 16px; padding: 20px; box-shadow: 0 14px 30px #0003; }
+.setup h2:not(:first-child) { border-top: 1px solid #2c4539; padding-top: 20px; margin-top: 22px; }
+label { display: block; color: #d5e5da; font-size: 13px; font-weight: 650; margin: 12px 0; }
+input, select, button { font: inherit; }
+input, select { display: block; width: 100%; color: #edf6ee; background: #0d1c16; border: 1px solid #3b5c49; border-radius: 8px; padding: 9px; margin-top: 6px; }
+input[type=file] { font-size: 12px; }
+input[type=range] { padding: 0; margin: 0; accent-color: #a4e9a8; }
+button { border: 1px solid #466754; border-radius: 8px; background: #213d2f; color: #edf6ee; padding: 9px 12px; cursor: pointer; font-size: 13px; font-weight: 650; }
+button:hover, button.active { background: #a2e3a9; color: #102a1b; border-color: #a2e3a9; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid #c9f7cf; outline-offset: 2px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.row label { flex: 1; min-width: 90px; }
+.hint { color: #a6bdb0; font-size: 12px; line-height: 1.5; margin: 10px 0; }
+.workspace { display: grid; gap: 18px; }
+.viewerTop { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+#status { color: #a9caba; font-size: 12px; }
+video { display: none; }
+canvas { width: 100%; height: auto; display: block; background: #060b09; border-radius: 10px; cursor: crosshair; }
+.transport { margin-top: 12px; flex-wrap: nowrap; }
+.transport input { flex: 1; min-width: 60px; }
+output { font-size: 12px; white-space: nowrap; color: #c5d8cb; }
+#results { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.metric { background: #0d1c16; border: 1px solid #284737; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.6; }
+.metric strong { display: block; color: #b9ebbd; font-size: 14px; }
+.coach { margin-top: 14px; padding: 14px; border-left: 3px solid #9fe5a9; background: #1b3526; color: #d4e8d9; font-size: 13px; line-height: 1.6; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; padding: 0 16px 24px; } header { padding: 20px 16px; } .transport { flex-wrap: wrap; } }
+canvas { width: auto; height: auto; max-width: 100%; max-height: 60vh; margin: 0 auto; }
+button:disabled { opacity: .55; cursor: default; background: #213d2f; color: #edf6ee; border-color: #466754; }
+#exportVideo:enabled { background: #a2e3a9; color: #102a1b; }
+progress { accent-color: #a2e3a9; max-width: 100%; }
+#frameState { color: #d5e5da; font-variant-numeric: tabular-nums; }
+#status, #metadata { overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+.trim { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.trim input { margin: 0; width: auto; accent-color: #a2e3a9; }
+#interval { color: #a6bdb0; font-weight: 400; }
+.viewerTop h2 { flex-shrink: 0; }
+@media (min-width: 801px) { .workspace { position: sticky; top: 8px; } }
+@media (max-width: 800px) { .workspace { display: contents; } .viewer { grid-row: 1; } header { flex-wrap: wrap; } }

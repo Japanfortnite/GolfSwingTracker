@@ -1,0 +1,139 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Synthetic round trip</title>
+<pre id="log"></pre>
+<iframe src="/" width="1000" height="530"></iframe>
+<img src="/wait" hidden alt="">
+<script>
+const log = message => { document.getElementById('log').textContent += message + '\n'; };
+const frame = document.querySelector('iframe');
+const assert = (value, label) => { if (!value) throw Error(label); };
+function until(condition) {
+  return new Promise((resolve, reject) => {
+    let attempts = 0;
+    function poll() {
+      if (condition()) resolve();
+      else if (++attempts > 500) reject(Error('Timeout'));
+      else setTimeout(poll, 10);
+    }
+    poll();
+  });
+}
+async function run() {
+  const w = frame.contentWindow, d = w.document;
+  const el = id => d.getElementById(id);
+  const click = id => el(id).click();
+  const idle = () => until(() => el('stop').disabled);
+  const status = () => el('status').textContent;
+  let result;
+  w.HTMLAnchorElement.prototype.click = function () { result = this.href; };
+  async function select(id, file) {
+    const input = el(id);
+    const files = new w.DataTransfer();
+    files.items.add(file);
+    input.files = files.files;
+    input.dispatchEvent(new w.Event('change'));
+    await idle();
+  }
+  for (const [name, fps, rotate] of [['swing', 30, false], ['fast', 240, false], ['rotated', 120, true]]) {
+    const start = performance.now();
+    const file = new w.File([await (await fetch('/' + name + '.mp4')).blob()], name + '.mp4', { type: 'video/mp4' });
+    w.confirm = () => true;
+    await select('ownFile', file);
+    const meta = el('metadata').textContent;
+    log(name + ' ' + meta);
+    assert(meta.includes('indexed frames'), status());
+    if (name === 'swing') {
+      const point = el('frame').getBoundingClientRect();
+      el('frame').dispatchEvent(new w.MouseEvent('click', { clientX: point.x + 24, clientY: point.y + 48 }));
+      assert(el('frameState').textContent.includes('manual'), 'Manual mark failed');
+      click('auto');
+      await idle();
+      assert(status().includes('gaps'), 'Assist ' + status());
+      await select('refFile', new w.File([await (await fetch('/fast.mp4')).blob()], 'fast.mp4', { type: 'video/mp4' }));
+      assert(el('fps').value === '240', 'Reference FPS');
+      click('ownClip');
+      assert(el('fps').value === '30' && el('results').textContent.includes('1 / 8'), 'Lost marks or timing');
+      click('clearTrack');
+      click('prev');
+      await until(() => el('frameState').textContent.includes('Frame 1 /'));
+    }
+    const times = Array.from({ length: 8 }, (_, i) => (i + (rotate && i >= 4 ? 1 : 0)) / fps);
+    const samples = times.map((t, i) => ({ t, x: (24 + 12 * i) / 160, y: 0.5, confidence: i === 3 ? 0.1 : 0.9 }));
+    const data = { schema: 'clubhead-candidates-v1', video: {
+      name: file.name, size: file.size, width: 160, height: 96, rotation: rotate ? 90 : 0,
+      duration: (rotate ? 9 : 8) / fps
+    }, samples };
+    const json = new w.File([JSON.stringify(data)], 'test.json');
+    await select('swingtraceFile', json);
+    assert(status().includes('7 candidates'), status());
+    for (let i = 0; i < 7; i++) {
+      if (i) {
+        click('next');
+        await until(() => el('frameState').textContent.startsWith('Frame ' + (i + 1) + ' /'));
+      }
+      click(i === 3 ? 'markAbsent' : 'confirmPoint');
+      assert(el('frameState').textContent.includes(i === 3 ? 'absent' : 'confirmed'), status());
+    }
+    await select('swingtraceFile', json);
+    assert(status().includes('7 protected'), status());
+    result = null;
+    click('exportVideo');
+    click('stop');
+    await idle();
+    assert(!result && status().includes('Cancelled'), status());
+    click('retry');
+    await idle();
+    assert(result, status());
+    const out = document.createElement('video');
+    out.muted = true;
+    out.src = result;
+    await until(() => out.readyState >= 2 || out.error);
+    assert(!out.error, 'WebM decode failed');
+    assert(out.videoWidth === (rotate ? 96 : 160) && out.videoHeight === (rotate ? 160 : 96), 'Wrong size');
+    assert(Math.abs(out.duration - data.video.duration) < 0.001, 'Duration ' + out.duration);
+    const surface = document.createElement('canvas');
+    surface.width = out.videoWidth; surface.height = out.videoHeight;
+    const ctx = surface.getContext('2d', { willReadFrequently: true });
+    for (let i = 0; i < 8; i++) {
+      const sought = new Promise(resolve => out.onseeked = resolve);
+      out.currentTime = (times[i] + (times[i + 1] ?? data.video.duration)) / 2;
+      await Promise.race([sought, new Promise((_, reject) => setTimeout(() => reject(Error('Seek timeout ' + out.seekable.length)), 1500))]);
+      ctx.drawImage(out, 0, 0);
+      const at = x => ctx.getImageData(rotate ? 48 : x, rotate ? x : 48, 1, 1).data;
+      const pixel = at(24 + i * 12);
+      const green = p => p[1] > p[0] + 35 && p[1] > 160;
+      assert(green(pixel) === (i !== 3 && i !== 7), 'Marker ' + i + ' ' + pixel + ' at ' + out.currentTime + ' green row ' + samples.map((_, j) => at(24 + 12*j)[1]));
+      assert(i === 3 ? pixel[1] < 60 : pixel[1] > 160, 'Source ' + i + ' ' + pixel);
+      // Test the source square outside the marker to catch stale video pixels.
+      const x = 24 + i * 12;
+      const edge = ctx.getImageData(rotate ? 43 : x, rotate ? x : 43, 1, 1).data;
+      assert(i === 3 ? edge[1] < 60 : edge[1] > 160, 'Source edge ' + i + ' ' + edge);
+      if (i >= 4) assert(at(60)[1] < 60, 'Bridged gap');
+      if (i === 0) assert(at(36)[1] < 60, 'Future path leaked');
+      if (i === 2) assert(green(at(30)), 'Trail missing');
+    }
+    log('PASS · decoded all 8 frames in ' + Math.round(performance.now() - start) + ' ms including user simulation');
+    click('saveReview');
+    const saved = await (await fetch(result)).json();
+    assert(saved.frames.length === 7 && saved.frames[3].state === 'absent', 'Archive included guesses or lost gap');
+    saved.frames.shift();
+    click('clearTrack');
+    await select('reviewFile', new w.File([JSON.stringify(saved)], 'review.json'));
+    assert(status().includes('6 restored') && el('trim').checked, status());
+    assert(el('frameState').textContent.startsWith('Frame 2 /'), 'Review seek failed');
+    click('exportVideo');
+    await idle();
+    const trimmed = document.createElement('video');
+    trimmed.src = result;
+    await until(() => trimmed.readyState >= 2 || trimmed.error);
+    assert(!trimmed.error && Math.abs(trimmed.duration - (times[7] - times[1])) < 0.001, 'Trim duration');
+    click('undo');
+    assert(el('results').textContent.includes('0 / 8'), 'Undo restore failed');
+    log('PASS · review restore, trim and undo');
+  }
+}
+frame.onload = () => run().catch(e => log('FAIL ' + e + ' ' + e.stack)).finally(async () => {
+  await fetch('/done', { method: 'POST', body: document.getElementById('log').textContent });
+});
+</script>

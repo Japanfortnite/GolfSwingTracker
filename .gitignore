@@ -1,0 +1,14 @@
+.venv-swingtrace/
+__pycache__/
+models/swingtrace-best.pt
+.DS_Store
+.env
+.env.*
+models/
+online-tracker-preview.html
+*.[mM][oO][vV]
+*.[mM][pP]4
+*.webm
+*.m4v
+*.avi
+*.json

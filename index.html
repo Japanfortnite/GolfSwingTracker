@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Golf Swing Tracker</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">VIDEO LAB</p>
+      <h1>Golf Swing Tracker</h1>
+      <p>Trace a swing, compare a reference and review the motion.</p>
+    </div><span class="badge">Runs locally · no upload</span>
+  </header>
+  <main>
+    <section class="panel setup">
+      <h2>1. Choose videos</h2>
+      <label>Your swing <input id="ownFile" type="file" accept="video/*"></label>
+      <label>Reference swing (optional) <input id="refFile" type="file" accept="video/*"></label>
+      <div class="row"><button id="ownClip" class="active">Your swing</button><button id="refClip">Reference</button>
+      </div>
+      <p class="hint">Use similar camera angles, club and framing for a fair comparison. Videos stay in this browser.
+      </p>
+      <p class="hint">Green: this clip's clubhead. Dashed purple: the other clip's clubhead path, scaled to the frame.
+        Match camera angle, framing and club; this is not a 3D comparison. Use only footage you have permission to use.</p>
+      <h2>2. Trace</h2>
+      <label>Target <select id="target">
+          <option value="club">Clubhead</option>
+          <option value="ball">Ball</option>
+          <option value="scale">Scale line</option>
+        </select></label>
+      <p class="hint">Pause, then click the target in the frame. Step and click to correct. For scale, click both ends
+        of a known length in the swing plane.</p>
+      <div class="row"><label>FPS (per clip) <input id="fps" type="number" min="1" max="240" step="any" value="30"></label><label>End
+          time (s) <input id="endTime" type="number" min="0" step="any"></label></div>
+      <div class="row"><button id="auto">Assist track forward</button></div>
+      <p class="hint">Experimental assist checks up to 300 frames per run. Amber points need review. If tracking stops, click the target
+        in the frame to correct it. Use Not visible when the target cannot be located. Gaps are not interpolated.</p>
+      <div class="row"><button id="undo">Undo edit</button><button id="clearTrack">Clear target</button></div>
+      <label>Minimum detector score <input id="threshold" type="number" min="0" max="1" step="0.05" value="0.5"></label>
+      <label>Import SwingTrace or timed JSON <input id="swingtraceFile" type="file"
+          accept=".json,application/json"></label>
+      <p class="hint">Local files only. Lower scores become gaps. No cloud provider is connected. This cutoff is experimental. See README for the offline helper.</p>
+      <div class="row"><button id="nextReview">Next review</button><button id="confirmPoint">Confirm
+          point</button><button id="markAbsent">Not visible</button></div>
+      <p id="reviewState" class="hint">0 frames need review</p>
+      <h2>3. Mark phases</h2>
+      <p class="hint">Seek to each event and mark it for tempo comparison.</p>
+      <div class="row"><button data-phase="address">Address</button><button data-phase="top">Top</button><button
+          data-phase="impact">Impact</button></div>
+      <p id="phases" class="hint">No phases marked.</p>
+      <label>Known scale length (metres, optional) <input id="scaleMetres" type="number" min="0" step="0.01"
+          placeholder="e.g. 1.0"></label>
+      <p class="hint">Scale is a visual note only. Physical speed is unavailable without reliable calibration, view geometry, timing and visibility.</p>
+    </section>
+    <section class="workspace">
+      <div class="panel viewer">
+        <div class="viewerTop">
+          <h2 id="clipName">Your swing</h2><span id="status" role="status">Choose a video to begin</span>
+        </div>
+        <p class="hint" id="metadata">Try a short MP4 or MOV. Check that the image is upright before marking. Save a review before reloading.</p>
+        <canvas id="frame" width="640" height="360"></canvas>
+        <div class="row transport"><button id="play">Play</button><button id="prev">◀ Frame</button><button
+            id="next">Frame ▶</button><input id="seek" aria-label="Frame number" type="range" min="0" max="0" step="1" value="0"><output
+            id="time">0.000 s</output></div>
+        <p id="frameState" class="hint">Green shows reviewed points. Amber needs review.</p>
+        <div class="row reviewFiles">
+          <button id="saveReview">Save clubhead review</button>
+          <button id="loadReview">Open review…</button>
+          <input hidden id="reviewFile" type="file" accept=".json,application/json" aria-label="Saved clubhead review">
+        </div>
+        <p class="hint">Local JSON stores timing, reviewed clubhead points and not-visible marks. No footage or raw guesses.</p>
+        <label class="trim"><input id="trim" type="checkbox"> Export only the reviewed interval <span id="interval"></span></label>
+        <div class="row">
+          <button id="exportVideo">Export reviewed WebM</button>
+          <button id="stop" disabled>Cancel</button><button id="retry" disabled>Retry</button>
+          <progress id="progress" hidden aria-label="Local processing"></progress>
+        </div>
+        <p class="hint">Local, silent export of this clip with the reviewed clubhead trail only. No smoothing. Gaps stay open.
+          Requires indexed MP4/MOV, VP8 encoding and a short clip up to 1080p.</p>
+      </div>
+      <div class="panel">
+        <h2>Review &amp; timing</h2>
+        <div id="results">Add a video and mark points to see measurements.</div>
+        <div id="coach" class="coach">Start with a clear, side-on or down-the-line video. Keep the camera still and the
+          whole club in frame.</div>
+      </div>
+    </section>
+  </main>
+  <script src="tracker.js"></script>
+  <script src="timeline.js"></script>
+  <script src="review.js"></script>
+  <script src="export.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
